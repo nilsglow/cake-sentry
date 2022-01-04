@@ -8,22 +8,23 @@
  */
 class SentryErrorHandler extends ErrorHandler {
 
-    private static $client = null;
+    private static $initialized = false;
 
     protected static function sentryLog($exception) {
         if (Configure::read('debug')==0 || !Configure::read('Sentry.production_only')) {
-            Raven_Autoloader::register();
-            App::uses('CakeRavenClient', 'Sentry.Lib');
 
-            if (!static::$client) {
-                static::$client = new CakeRavenClient(Configure::read('Sentry.PHP.server'));
+            if (!static::$initialized) {
+                \Sentry\init(Configure::read('Sentry.PHP.server'));
 
-                if (Configure::read('Sentry.deferred_sending')) {
-                    static::$client->store_errors_for_bulk_send = true;
-                    register_shutdown_function([static::$client, 'sendUnsentErrors']);
-                }
+                // if (Configure::read('Sentry.deferred_sending')) {
+                    // static::$client->store_errors_for_bulk_send = true;
+                    // register_shutdown_function([static::$client, 'sendUnsentErrors']);
+                // }
+
+				static::$initialized = true;
             }
-            static::$client->captureException($exception, get_class($exception), 'PHP');
+
+            \Sentry\captureException($exception);
         }
     }
 
