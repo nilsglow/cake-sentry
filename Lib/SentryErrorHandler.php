@@ -8,12 +8,10 @@
  */
 class SentryErrorHandler extends ErrorHandler {
 
-    private static $initialized = false;
-
     protected static function sentryLog($exception) {
         if (Configure::read('debug')==0 || !Configure::read('Sentry.production_only')) {
 
-            if (!static::$initialized) {
+            if (!Configure::read('Sentry.initialized')) {
                 \Sentry\init(Configure::read('Sentry.PHP.server'));
 
                 // if (Configure::read('Sentry.deferred_sending')) {
@@ -21,12 +19,52 @@ class SentryErrorHandler extends ErrorHandler {
                     // register_shutdown_function([static::$client, 'sendUnsentErrors']);
                 // }
 
-				static::$initialized = true;
+				Configure::write('Sentry.initialized', true);
             }
 
+			static::configureScope();
             \Sentry\captureException($exception);
         }
     }
+
+	public static function configureScope() {
+		\Sentry\configureScope(function (\Sentry\State\Scope $scope) {
+			/**
+			 * set user identification into context
+			 */
+			App::uses('AuthComponent', 'Controller/Component');
+
+			$model= Configure::read('Sentry.User.model');
+			if (empty($model)) $model = 'User';
+
+			$User = ClassRegistry::init($model);
+
+			$mail = Configure::read('Sentry.User.email_field');
+			if (empty($mail)) {
+				if ($User->hasField('email')) $mail = 'email';
+				else if ($User->hasField('mail')) $mail = 'mail';
+			}
+
+			$scope->setUser([
+				"is_authenticated" => AuthComponent::user($User->primaryKey) ? true : false,
+				"id" => AuthComponent::user($User->primaryKey),
+				"username" => AuthComponent::user($User->displayField),
+				"email" => AuthComponent::user($mail)
+			]);
+
+			/**
+			 * set evmgr specific info
+			 */
+			$scope->setContext('evmgr', [
+				'EVENT_DB_PREFIX' => defined('EVENT_DB_PREFIX') ? EVENT_DB_PREFIX : null,
+				'EVMGR_PRECONFIG_FILE' => defined('EVMGR_PRECONFIG_FILE') ? EVMGR_PRECONFIG_FILE : null,
+				'EVMGR_SETUP' => defined('EVMGR_SETUP') ? EVMGR_SETUP : null,
+			]);
+			$scope->setTag('evmgr.setup', defined('EVMGR_SETUP') ? EVMGR_SETUP : null);
+
+		});
+
+	}
 
     public static function handleException($exception) {
         try {
