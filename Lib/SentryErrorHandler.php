@@ -60,7 +60,7 @@ class SentryErrorHandler extends ErrorHandler {
 				'EVMGR_PRECONFIG_FILE' => defined('EVMGR_PRECONFIG_FILE') ? EVMGR_PRECONFIG_FILE : null,
 				'EVMGR_SETUP' => defined('EVMGR_SETUP') ? EVMGR_SETUP : null,
 			]);
-			$scope->setTag('evmgr.setup', defined('EVMGR_SETUP') ? EVMGR_SETUP : null);
+			$scope->setTag('evmgr.setup', defined('EVMGR_SETUP') ? EVMGR_SETUP : "none");
 
 		});
 
