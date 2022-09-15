@@ -70,11 +70,15 @@ class SentryErrorHandler extends ErrorHandler {
         try {
             // Avoid bot scan errors
             if (Configure::read('Sentry.avoid_bot_scan_errors') && ($exception instanceof MissingControllerException || $exception instanceof MissingPluginException) && Configure::read('debug')==0) {
-                echo Configure::read('Sentry.avoid_bot_scan_errors');
-                exit(0);
-            }
-
-            self::sentryLog($exception);
+				CakeLog::debug('SentryErrorHandler: skipping by avoid_bot_scan_errors.');
+                // echo Configure::read('Sentry.avoid_bot_scan_errors');
+                // exit(0);
+			} elseif (($skip=Configure::read('Sentry.skipExceptions'))
+				&& in_array(get_class($exception), $skip)) {
+				CakeLog::debug('SentryErrorHandler: skipping '.get_class($exception));
+			} else {
+				self::sentryLog($exception);
+			}
 
             return parent::handleException($exception);
         } catch (Exception $e) {
