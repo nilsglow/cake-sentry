@@ -63,12 +63,7 @@ Installation
 	));
 ```
 
-4. Use Sentry as logger :
-```php
-	CakeLog::config('default', array('engine' => 'Sentry.SentryLog'));
-```
-
-5. include ravenjs and init script in the default layout :
+4. include ravenjs and init script in the default layout :
 ```php
 	<?php
 	echo $this->Html->script('jquery');
